@@ -2,7 +2,9 @@ name: Tao audio quang cao Der Kaiser
 on:
   workflow_dispatch:
   push:
-    paths: ['script.txt', 'make_ad.py', '.github/workflows/make-audio.yml']
+    paths: ['script.txt', 'make_ad.py']
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -17,7 +19,11 @@ jobs:
           pip install edge-tts
       - name: Tao audio
         run: python make_ad.py
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ad_derkaiser
-          path: ad_derkaiser.mp3
+      - name: Luu mp3 vao kho
+        run: |
+          mkdir -p output && cp ad_derkaiser.mp3 output/
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add output/ad_derkaiser.mp3
+          git commit -m "Them ad_derkaiser.mp3" || echo "khong co thay doi"
+          git push
