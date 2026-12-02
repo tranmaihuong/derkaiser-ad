@@ -8,20 +8,21 @@ Nhạc nền (tuỳ chọn): đặt file bg_music.mp3 cùng thư mục, tự tr�
 import asyncio, re, subprocess, sys, tempfile, pathlib
 
 VOICE = "vi-VN-NamMinhNeural"   # giọng nam; đổi thành vi-VN-HoaiMyNeural nếu muốn giọng nữ
-BASE_RATE = 0     # % tốc độ nền; số âm = chậm hơn
+BASE_RATE = 6     # % tốc độ nền; số âm = chậm hơn
+BASE_PITCH = 6    # Hz cao độ nền; càng cao càng tươi
 GAP_MS = 450      # nghỉ giữa các đoạn
 # Cách đọc riêng (chữ trong script -> chữ để máy đọc)
 PRONUNCIATION = [
     (r"Der\s?Kaiser|DerKaiser", "đờ cai xơ"),
     (r"BT13-21", "bê tê mười ba, hai mươi mốt"),
-    (r"Bell Mega", "Bên Mê ga"),
-    (r"Bell", "Bên"),
+    (r"Bell Mega", "Beo Mê ga"),
+    (r"Bell", "Beo"),
 ]
 # Gợi ý trong ngoặc của script -> chỉnh tốc độ (%) và cao độ (Hz)
 STYLE = [
     ("chậm", -12, 0), ("từng nhóm số", -18, 0), ("kể chuyện", -10, 0),
-    ("tươi", +6, +4), ("vui", +6, +4), ("hào hứng", +10, +6), ("thúc giục", +10, +4),
-    ("dồn dập", +10, +4), ("tự hào", +2, +4), ("nhấn", -4, +3), ("chân thành", -4, 0),
+    ("tươi", +6, +8), ("vui", +6, +8), ("hào hứng", +10, +10), ("thúc giục", +10, +8),
+    ("dồn dập", +10, +8), ("tự hào", +2, +6), ("nhấn", -4, +3), ("chân thành", -4, 0),
     ("chân tình", -4, 0), ("chắc chắn", -2, 0), ("thân thiện", 0, 0), ("gần gũi", 0, 0),
 ]
 HERE = pathlib.Path(__file__).parent
@@ -42,7 +43,7 @@ async def synth(text, rate, pitch, path):
         subprocess.run(["ffmpeg","-y","-loglevel","error","-f","lavfi","-i",
             f"sine=frequency=220:duration={max(1,len(text)/14):.1f}",path],check=True); return
     import edge_tts
-    await edge_tts.Communicate(text, VOICE, rate=f"{BASE_RATE+rate:+d}%", pitch=f"{pitch:+d}Hz").save(path)
+    await edge_tts.Communicate(text, VOICE, rate=f"{BASE_RATE+rate:+d}%", pitch=f"{BASE_PITCH+pitch:+d}Hz").save(path)
 
 async def main():
     lines = [l.strip() for l in (HERE/"script.txt").read_text(encoding="utf-8").splitlines()]
