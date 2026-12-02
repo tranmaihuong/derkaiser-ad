@@ -22,7 +22,7 @@ PRONUNCIATION = [
 # Gợi ý trong ngoặc của script -> chỉnh tốc độ (%) và cao độ (Hz)
 STYLE = [
     ("chậm", -12, 0), ("từng nhóm số", -18, 0), ("kể chuyện", -10, 0),
-    ("tươi", +6, +8), ("vui", +6, +8), ("hào hứng", +10, +10), ("thúc giục", +10, +8),
+    ("cao giọng", 0, +8), ("tươi", +6, +8), ("vui", +6, +8), ("hào hứng", +10, +10), ("thúc giục", +10, +8),
     ("dồn dập", +10, +8), ("tự hào", +2, +6), ("nhấn", -4, +3), ("chân thành", -4, 0),
     ("chân tình", -4, 0), ("chắc chắn", -2, 0), ("thân thiện", 0, 0), ("gần gũi", 0, 0),
 ]
@@ -40,8 +40,18 @@ def style_for(text, hint):
     if any(k in hint for k in HOTLINE_KEYS): return HOTLINE_RATE, 0
     hits = [(dr, dp) for k, dr, dp in STYLE if k in hint]
     if not hits: return 0, 0
-    dr, dp = max(hits, key=lambda x: abs(x[0]))   # chỉ lấy hiệu chỉnh mạnh nhất
+    dr, dp = max(hits, key=lambda x: abs(x[0]) + abs(x[1]))   # chỉ lấy hiệu chỉnh mạnh nhất
     return max(-MAX_RATE, min(MAX_RATE, dr)), max(0, min(MAX_PITCH, dp))
+
+CUE = re.compile(r"\(([^)]*)(?:\)|$)")   # gợi ý trong ngoặc; chịu được ngoặc thiếu đóng
+
+def segments(line):
+    """Tách một dòng thành các đoạn (chữ, gợi ý). Gợi ý áp cho chữ đứng ngay trước nó."""
+    segs, pos = [], 0
+    for m in CUE.finditer(line):
+        segs.append((line[pos:m.start()], m.group(1))); pos = m.end()
+    segs.append((line[pos:], ""))
+    return [(t.strip(" ,."), h) if i else (t.strip(), h) for i, (t, h) in enumerate(segs) if t.strip(" ,.")]
 
 def say(text):
     for pat, rep in PRONUNCIATION: text = re.sub(pat, rep, text)
@@ -60,13 +70,17 @@ async def main():
     sil = tmp/"sil.mp3"
     subprocess.run(["ffmpeg","-y","-loglevel","error","-f","lavfi","-i","anullsrc=r=24000:cl=mono",
         "-t",str(GAP_MS/1000),str(sil)],check=True)
+    sil2 = tmp/"sil2.mp3"   # nghỉ ngắn giữa các đoạn cùng một câu
+    subprocess.run(["ffmpeg","-y","-loglevel","error","-f","lavfi","-i","anullsrc=r=24000:cl=mono",
+        "-t","0.12",str(sil2)],check=True)
     n = 0
     for l in lines:
         if not l or l.startswith("##"): continue
-        text, _, hint = l.partition("||")
-        r, p = style_for(text.strip(), hint)
-        f = tmp/f"{n:03d}.mp3"; await synth(say(text.strip()), r, p, str(f))
-        parts += [f, sil]; n += 1
+        segs = segments(l)
+        for i, (text, hint) in enumerate(segs):
+            r, p = style_for(text, hint)
+            f = tmp/f"{n:03d}.mp3"; await synth(say(text), r, p, str(f))
+            parts += [f, sil if i == len(segs)-1 else sil2]; n += 1
     lst = tmp/"list.txt"
     lst.write_text("".join(f"file '{x}'\n" for x in parts))
     voice = tmp/"voice.mp3"
