@@ -5,7 +5,6 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from pronunciation import PRONUNCIATION
 from vieneu import Vieneu
 
-VOICES = ["Minh Quân", "Phạm Tuyên", "Mạnh Dũng", "Xuân Vĩnh", "Minh Đức", "Anh Khôi", "Thanh Bình"]
 TEXT = ("Der Kaiser tưng bừng tổ chức chương trình tặng quà tri ân, ai mua cũng có quà, ai may mắn trúng lớn! "
         "Đây là gian hàng Der Kaiser của Công ty Cổ phần Bell Mega. "
         "Hotline của chúng tôi là không ba chín tám, tám tám tám, một chín bảy chín.")
@@ -13,8 +12,11 @@ for pat, rep in PRONUNCIATION: TEXT = re.sub(pat, rep, TEXT)
 
 out = pathlib.Path("output/samples"); out.mkdir(parents=True, exist_ok=True)
 tts = Vieneu(mode="v3turbo")
-try: print("VOICES:", tts.list_preset_voices())
-except Exception as e: print("list_preset_voices loi:", e)
+roster = tts.list_preset_voices()
+print("VOICES:", roster)
+# chỉ lấy giọng NAM miền BẮC có thật trong danh sách của bản đã cài
+VOICES = [name for label, name in roster if "— Nam · Bắc" in label]
+print("NAM BAC:", VOICES)
 def slug(n): return re.sub(r"[^a-z0-9]+", "_", unicodedata.normalize("NFD", n.replace("Đ","D").replace("đ","d")).encode("ascii","ignore").decode().lower()).strip("_")
 for v in VOICES:
     try:

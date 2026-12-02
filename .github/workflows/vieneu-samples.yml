@@ -12,12 +12,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: which ffmpeg || (sudo apt-get update -y && sudo apt-get install -y ffmpeg)
       - run: pip install vieneu
       - run: python vieneu_samples.py
       - name: Luu mau vao kho
         run: |
           git config user.name "github-actions"
           git config user.email "actions@github.com"
-          git add output/samples
+          git rm -r -q --cached output/samples 2>/dev/null || true
+          git add -f output/samples/*.mp3
           git commit -m "Them mau giong VieNeu" || echo "khong co thay doi"
           git push
