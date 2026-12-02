@@ -1,0 +1,14 @@
+name: Liet ke giong tieng Viet
+on:
+  workflow_dispatch:
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install edge-tts
+      - run: edge-tts --list-voices | grep -i -E "vi-VN|Name|Gender" | grep -i -B0 -A0 "vi-VN" ; edge-tts --list-voices | grep -c .
+      - run: python -c "import asyncio,edge_tts;v=asyncio.run(edge_tts.list_voices());[print(x['ShortName'],x['Gender'],x.get('Locale'),x.get('VoicePersonalities'),x.get('ContentCategories')) for x in v if x['Locale'].startswith('vi')]"
