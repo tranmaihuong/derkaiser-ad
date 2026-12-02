@@ -8,7 +8,7 @@ Nhạc nền (tuỳ chọn): đặt file bg_music.mp3 cùng thư mục, tự tr�
 import asyncio, re, subprocess, sys, tempfile, pathlib
 
 VOICE = "vi-VN-NamMinhNeural"   # giọng nam; đổi thành vi-VN-HoaiMyNeural nếu muốn giọng nữ
-BASE_RATE = 6     # % tốc độ nền; số âm = chậm hơn
+BASE_RATE = 0     # % tốc độ nền; số âm = chậm hơn
 BASE_PITCH = 6    # Hz cao độ nền; càng cao càng tươi
 GAP_MS = 450      # nghỉ giữa các đoạn
 SPEED = 1.25      # tăng tốc cả bài (giữ nguyên cao độ giọng)
@@ -33,7 +33,7 @@ MAX_RATE = 8       # chênh tốc độ tối đa giữa các đoạn (±%), tr�
 MAX_PITCH = 8      # chênh cao độ tối đa (Hz)
 HOTLINE_KEYS = ("từng nhóm số", "đọc chậm")   # đoạn đọc số: chậm hơn cho rõ
 HOTLINE_RATE = -10
-CHORUS = (r"^Ghé Bell Đức,", 8, 8)          # cả 3 câu điệp khúc dùng chung một nhịp
+CHORUS = (r"^Ghé Bell Đức,", 0, 8)          # cả 3 câu điệp khúc dùng chung một nhịp
 
 def style_for(text, hint):
     if re.match(CHORUS[0], text): return CHORUS[1], CHORUS[2]
@@ -41,7 +41,7 @@ def style_for(text, hint):
     hits = [(dr, dp) for k, dr, dp in STYLE if k in hint]
     if not hits: return 0, 0
     dr, dp = max(hits, key=lambda x: abs(x[0]) + abs(x[1]))   # chỉ lấy hiệu chỉnh mạnh nhất
-    return max(-MAX_RATE, min(MAX_RATE, dr)), max(0, min(MAX_PITCH, dp))
+    return 0, max(0, min(MAX_PITCH, dp))   # tốc độ đều: chỉ đổi cao độ, không đổi tốc độ
 
 CUE = re.compile(r"\(([^)]*)(?:\)|$)")   # gợi ý trong ngoặc; chịu được ngoặc thiếu đóng
 
