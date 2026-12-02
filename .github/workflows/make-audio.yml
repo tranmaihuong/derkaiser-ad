@@ -8,6 +8,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -15,7 +16,7 @@ jobs:
           python-version: '3.12'
       - name: Cai ffmpeg va edge-tts
         run: |
-          sudo apt-get update -y && sudo apt-get install -y ffmpeg
+          which ffmpeg || (sudo apt-get update -y && sudo apt-get install -y ffmpeg)
           pip install edge-tts
       - name: Tao audio
         run: python make_ad.py
