@@ -6,19 +6,14 @@ Chạy: python make_ad.py            -> ad_derkaiser.mp3
 Nhạc nền (tuỳ chọn): đặt file bg_music.mp3 cùng thư mục, tự trộn nhỏ tiếng.
 """
 import asyncio, re, subprocess, sys, tempfile, pathlib
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
 
 VOICE = "vi-VN-NamMinhNeural"   # giọng nam; đổi thành vi-VN-HoaiMyNeural nếu muốn giọng nữ
 BASE_RATE = 0     # % tốc độ nền; số âm = chậm hơn
 BASE_PITCH = 6    # Hz cao độ nền; càng cao càng tươi
 GAP_MS = 450      # nghỉ giữa các đoạn
 SPEED = 1.25      # tăng tốc cả bài (giữ nguyên cao độ giọng)
-# Cách đọc riêng (chữ trong script -> chữ để máy đọc)
-PRONUNCIATION = [
-    (r"Der\s?Kaiser|DerKaiser", "đờ cai xơ"),
-    (r"BT13-21", "bê tê mười ba, hai mươi mốt"),
-    (r"Bell Mega", "Beo Mê ga"),
-    (r"Bell", "Beo"),
-]
+from pronunciation import PRONUNCIATION   # cách đọc riêng: sửa trong pronunciation.py
 # Gợi ý trong ngoặc của script -> chỉnh tốc độ (%) và cao độ (Hz)
 STYLE = [
     ("chậm", -12, 0), ("từng nhóm số", -18, 0), ("kể chuyện", -10, 0),
