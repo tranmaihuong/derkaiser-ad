@@ -29,11 +29,19 @@ STYLE = [
 HERE = pathlib.Path(__file__).parent
 DRY = "--dry-run" in sys.argv
 
-def style_for(hint):
-    r = p = 0
-    for key, dr, dp in STYLE:
-        if key in hint: r += dr; p += dp
-    return r, p
+MAX_RATE = 8       # chênh tốc độ tối đa giữa các đoạn (±%), trừ hotline
+MAX_PITCH = 8      # chênh cao độ tối đa (Hz)
+HOTLINE_KEYS = ("từng nhóm số", "đọc chậm")   # đoạn đọc số: chậm hơn cho rõ
+HOTLINE_RATE = -10
+CHORUS = (r"^Ghé Bell Đức,", 8, 8)          # cả 3 câu điệp khúc dùng chung một nhịp
+
+def style_for(text, hint):
+    if re.match(CHORUS[0], text): return CHORUS[1], CHORUS[2]
+    if any(k in hint for k in HOTLINE_KEYS): return HOTLINE_RATE, 0
+    hits = [(dr, dp) for k, dr, dp in STYLE if k in hint]
+    if not hits: return 0, 0
+    dr, dp = max(hits, key=lambda x: abs(x[0]))   # chỉ lấy hiệu chỉnh mạnh nhất
+    return max(-MAX_RATE, min(MAX_RATE, dr)), max(0, min(MAX_PITCH, dp))
 
 def say(text):
     for pat, rep in PRONUNCIATION: text = re.sub(pat, rep, text)
@@ -56,7 +64,7 @@ async def main():
     for l in lines:
         if not l or l.startswith("##"): continue
         text, _, hint = l.partition("||")
-        r, p = style_for(hint)
+        r, p = style_for(text.strip(), hint)
         f = tmp/f"{n:03d}.mp3"; await synth(say(text.strip()), r, p, str(f))
         parts += [f, sil]; n += 1
     lst = tmp/"list.txt"
