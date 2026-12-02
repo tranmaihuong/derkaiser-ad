@@ -11,6 +11,7 @@ VOICE = "vi-VN-NamMinhNeural"   # giọng nam; đổi thành vi-VN-HoaiMyNeural 
 BASE_RATE = 6     # % tốc độ nền; số âm = chậm hơn
 BASE_PITCH = 6    # Hz cao độ nền; càng cao càng tươi
 GAP_MS = 450      # nghỉ giữa các đoạn
+SPEED = 1.25      # tăng tốc cả bài (giữ nguyên cao độ giọng)
 # Cách đọc riêng (chữ trong script -> chữ để máy đọc)
 PRONUNCIATION = [
     (r"Der\s?Kaiser|DerKaiser", "đờ cai xơ"),
@@ -62,7 +63,7 @@ async def main():
     lst.write_text("".join(f"file '{x}'\n" for x in parts))
     voice = tmp/"voice.mp3"
     subprocess.run(["ffmpeg","-y","-loglevel","error","-f","concat","-safe","0","-i",str(lst),
-        "-ar","44100","-ac","1",str(voice)],check=True)
+        "-af",f"atempo={SPEED}","-ar","44100","-ac","1",str(voice)],check=True)
     out = HERE/"ad_derkaiser.mp3"
     bg = HERE/"bg_music.mp3"
     if bg.exists():
