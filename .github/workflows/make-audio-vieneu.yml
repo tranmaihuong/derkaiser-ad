@@ -1,0 +1,24 @@
+name: Tao audio Der Kaiser giong Quoc Tuan
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: which ffmpeg || (sudo apt-get update -y && sudo apt-get install -y ffmpeg)
+      - run: pip install vieneu
+      - run: python make_ad_vieneu.py
+      - name: Luu mp3 vao kho
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add output/ad_derkaiser_quoctuan.mp3
+          git commit -m "Them ad_derkaiser_quoctuan.mp3" || echo "khong co thay doi"
+          git push

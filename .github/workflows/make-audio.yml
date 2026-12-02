@@ -1,8 +1,6 @@
 name: Tao audio quang cao Der Kaiser
 on:
   workflow_dispatch:
-  push:
-    paths: ['script.txt', 'make_ad.py']
 permissions:
   contents: write
 jobs:
