@@ -1,0 +1,23 @@
+name: Tao audio quang cao Der Kaiser
+on:
+  workflow_dispatch:
+  push:
+    paths: ['script.txt', 'make_ad.py', '.github/workflows/make-audio.yml']
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Cai ffmpeg va edge-tts
+        run: |
+          sudo apt-get update -y && sudo apt-get install -y ffmpeg
+          pip install edge-tts
+      - name: Tao audio
+        run: python make_ad.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ad_derkaiser
+          path: ad_derkaiser.mp3

@@ -1,0 +1,6 @@
+1. Cài Python và ffmpeg (ffmpeg phải gọi được trong cửa sổ lệnh).
+2. pip install edge-tts
+3. Mở script.txt, sửa 3 chỗ nghi gõ thiếu chữ (xem tin nhắn), lưu lại.
+4. (Tuỳ chọn) đặt nhạc nền tên bg_music.mp3 cùng thư mục.
+5. python make_ad.py   ->  ra ad_derkaiser.mp3
+Đổi giọng, tốc độ, cách đọc chữ: sửa phần đầu file make_ad.py.

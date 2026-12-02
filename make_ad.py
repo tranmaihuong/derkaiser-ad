@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Tạo audio quảng cáo phát loa Der Kaiser từ script.txt.
+Cài: pip install edge-tts   (cần ffmpeg trong PATH, và có mạng)
+Chạy: python make_ad.py            -> ad_derkaiser.mp3
+      python make_ad.py --dry-run  -> thử ghép âm thanh bằng tiếng bíp, không cần mạng
+Nhạc nền (tuỳ chọn): đặt file bg_music.mp3 cùng thư mục, tự trộn nhỏ tiếng.
+"""
+import asyncio, re, subprocess, sys, tempfile, pathlib
+
+VOICE = "vi-VN-NamMinhNeural"   # giọng nam; đổi thành vi-VN-HoaiMyNeural nếu muốn giọng nữ
+BASE_RATE = 0     # % tốc độ nền; số âm = chậm hơn
+GAP_MS = 450      # nghỉ giữa các đoạn
+# Cách đọc riêng (chữ trong script -> chữ để máy đọc)
+PRONUNCIATION = [
+    (r"Der\s?Kaiser|DerKaiser", "đờ cai xơ"),
+    (r"BT13-21", "bê tê mười ba, hai mươi mốt"),
+    (r"Bell Mega", "Bên Mê ga"),
+    (r"Bell", "Bên"),
+]
+# Gợi ý trong ngoặc của script -> chỉnh tốc độ (%) và cao độ (Hz)
+STYLE = [
+    ("chậm", -12, 0), ("từng nhóm số", -18, 0), ("kể chuyện", -10, 0),
+    ("tươi", +6, +4), ("vui", +6, +4), ("hào hứng", +10, +6), ("thúc giục", +10, +4),
+    ("dồn dập", +10, +4), ("tự hào", +2, +4), ("nhấn", -4, +3), ("chân thành", -4, 0),
+    ("chân tình", -4, 0), ("chắc chắn", -2, 0), ("thân thiện", 0, 0), ("gần gũi", 0, 0),
+]
+HERE = pathlib.Path(__file__).parent
+DRY = "--dry-run" in sys.argv
+
+def style_for(hint):
+    r = p = 0
+    for key, dr, dp in STYLE:
+        if key in hint: r += dr; p += dp
+    return r, p
+
+def say(text):
+    for pat, rep in PRONUNCIATION: text = re.sub(pat, rep, text)
+    return text
+
+async def synth(text, rate, pitch, path):
+    if DRY:
+        subprocess.run(["ffmpeg","-y","-loglevel","error","-f","lavfi","-i",
+            f"sine=frequency=220:duration={max(1,len(text)/14):.1f}",path],check=True); return
+    import edge_tts
+    await edge_tts.Communicate(text, VOICE, rate=f"{BASE_RATE+rate:+d}%", pitch=f"{pitch:+d}Hz").save(path)
+
+async def main():
+    lines = [l.strip() for l in (HERE/"script.txt").read_text(encoding="utf-8").splitlines()]
+    tmp = pathlib.Path(tempfile.mkdtemp()); parts = []
+    sil = tmp/"sil.mp3"
+    subprocess.run(["ffmpeg","-y","-loglevel","error","-f","lavfi","-i","anullsrc=r=24000:cl=mono",
+        "-t",str(GAP_MS/1000),str(sil)],check=True)
+    n = 0
+    for l in lines:
+        if not l or l.startswith("##"): continue
+        text, _, hint = l.partition("||")
+        r, p = style_for(hint)
+        f = tmp/f"{n:03d}.mp3"; await synth(say(text.strip()), r, p, str(f))
+        parts += [f, sil]; n += 1
+    lst = tmp/"list.txt"
+    lst.write_text("".join(f"file '{x}'\n" for x in parts))
+    voice = tmp/"voice.mp3"
+    subprocess.run(["ffmpeg","-y","-loglevel","error","-f","concat","-safe","0","-i",str(lst),
+        "-ar","44100","-ac","1",str(voice)],check=True)
+    out = HERE/"ad_derkaiser.mp3"
+    bg = HERE/"bg_music.mp3"
+    if bg.exists():
+        cmd = ["ffmpeg","-y","-loglevel","error","-i",str(voice),"-stream_loop","-1","-i",str(bg),
+          "-filter_complex","[1:a]volume=0.16[m];[0:a][m]amix=inputs=2:duration=first:dropout_transition=0,loudnorm=I=-16:TP=-1.5",
+          "-ar","44100","-ac","1","-b:a","192k",str(out)]
+    else:
+        cmd = ["ffmpeg","-y","-loglevel","error","-i",str(voice),"-af","loudnorm=I=-16:TP=-1.5",
+          "-ar","44100","-ac","1","-b:a","192k",str(out)]
+    subprocess.run(cmd,check=True)
+    d = subprocess.run(["ffprobe","-v","error","-show_entries","format=duration","-of","csv=p=0",str(out)],
+        capture_output=True,text=True).stdout.strip()
+    print(f"Xong: {out}  ({float(d):.0f} giây)")
+asyncio.run(main())
